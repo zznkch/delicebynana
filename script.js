@@ -306,35 +306,56 @@
         produitsList.innerHTML = allProducts.map(p => `<option value="${p.fullName}">`).join('');
     }
 
-    contactForm?.addEventListener('submit', async function(e) {
-        e.preventDefault();
-        const required = contactForm.querySelectorAll('input[required], textarea[required]');
-        let valid = true;
-        required.forEach(f => { if (!f.value.trim()) valid = false; });
-        if (!valid) return;
+    contactForm?.addEventListener('submit', function(e) {
+    e.preventDefault();
 
-        const submitBtn = document.querySelector('.btn--submit');
-        if (submitBtn) {
-            submitBtn.classList.add('loading');
-            submitBtn.disabled = true;
-        }
-        try {
-            const formData = new FormData(contactForm);
-            const resp = await fetch(contactForm.action, { method: 'POST', body: formData });
-            if (resp.ok) {
-                contactForm.reset();
-                showToast('Demande envoyée avec succès !');
-            } else {
-                showToast('Erreur, réessayez.');
-            }
-        } catch (err) {
-            showToast('Erreur réseau.');
-        }
-        if (submitBtn) {
-            submitBtn.classList.remove('loading');
-            submitBtn.disabled = false;
-        }
-    });
+    // Vérification rapide des champs obligatoires
+    const required = contactForm.querySelectorAll('input[required], textarea[required]');
+    let valid = true;
+    required.forEach(f => { if (!f.value.trim()) valid = false; });
+    if (!valid) {
+        showToast('Veuillez remplir tous les champs obligatoires.');
+        return;
+    }
+
+    // Récupération des valeurs
+    const nom = contactForm.querySelector('input[name="Nom"]')?.value.trim() || '';
+    const emailClient = contactForm.querySelector('input[name="Email"]')?.value.trim() || '';
+    const adresse = contactForm.querySelector('input[name="Adresse"]')?.value.trim() || '';
+    const telephone = contactForm.querySelector('input[name="Telephone"]')?.value.trim() || '';
+    const message = contactForm.querySelector('textarea[name="Message"]')?.value.trim() || '';
+
+    // Partie produit (existant ou personnalisé)
+    let produit = '';
+    const estPersonnalise = !groupProduitExistant.style.display || groupProduitExistant.style.display === 'none';
+    if (estPersonnalise) {
+        produit = contactForm.querySelector('textarea[name="Description personnalisée"]')?.value.trim() || '(création personnalisée non détaillée)';
+    } else {
+        produit = contactForm.querySelector('input[name="Produit souhaité"]')?.value.trim() || '(produit non précisé)';
+    }
+
+    // Construction du corps de l'email
+    const corps = 
+`Nouvelle commande depuis le site Délice by Naoual
+
+Nom : ${nom}
+E-mail : ${emailClient}
+Adresse : ${adresse}
+Téléphone : ${telephone}
+Produit : ${produit}
+Message : ${message}
+
+--- Fin de la commande ---`;
+
+    const sujet = encodeURIComponent('Commande Délice by Naoual');
+    const corpsEncode = encodeURIComponent(corps);
+
+    // Ouverture du client mail
+    window.location.href = `mailto:delicebynaoual@gmail.com?subject=${sujet}&body=${corpsEncode}`;
+
+    // Réinitialisation du formulaire (optionnel)
+    // contactForm.reset();
+});
 
     function showToast(msg) {
         const toast = document.getElementById('toastContainer');
